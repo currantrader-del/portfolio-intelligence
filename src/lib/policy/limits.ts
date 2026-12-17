@@ -14,6 +14,12 @@ export type Policy = {
   companies: Record<string, CompanyLimit>;
   /** Absolute ceiling for any single company. Never a company's own limit: see companyLimit(). */
   portfolioCeiling: number | null;
+  /**
+   * Your approved default maximum for a company with no limit of its own (2026-12-17: "no more than 5% in any
+   * one stock"). It gives room for new money only up to this line; whether to buy, and how much, is still the
+   * research's call. Null until you approve one, in which case such a company gets no new money.
+   */
+  newCompanyMax?: number | null;
   protectedSavingsFloor: number;
   audit?: import("./rules").PolicyAudit;
 };
@@ -92,15 +98,19 @@ export function readPolicy(version: string, rules: Rules): Policy {
 }
 
 /**
- * A company's limit. Only a company-specific rule gives room for new money; a company without one
- * (unresearched, or researched but no limit set) gets none. `monitorMax` is the line used to flag an
+ * A company's limit. A company-specific rule gives room for new money; a company without one gets room only
+ * up to your approved default for new companies (none until you approve it). Room is never a reason to buy. `monitorMax` is the line used to flag an
  * existing holding: its own maximum, else the absolute portfolio ceiling.
  */
-export function companyLimit(p: Policy | null, symbol: string): { hasLimit: boolean; newMoneyMax: number; monitorMax: number } {
+export function companyLimit(p: Policy | null, symbol: string): { hasLimit: boolean; newMoneyMax: number; monitorMax: number; source: "own" | "default" | "none" } {
   const own = p?.companies[symbol]?.hardMax ?? null;
   const ceiling = p?.portfolioCeiling ?? null;
-  if (own !== null) return { hasLimit: true, newMoneyMax: ceiling !== null ? Math.min(own, ceiling) : own, monitorMax: ceiling !== null ? Math.min(own, ceiling) : own };
-  return { hasLimit: false, newMoneyMax: 0, monitorMax: ceiling ?? 0.1 };
+  const cap = (x: number) => (ceiling !== null ? Math.min(x, ceiling) : x);
+  if (own !== null) return { hasLimit: true, newMoneyMax: cap(own), monitorMax: cap(own), source: "own" };
+  // Your approved default for companies without their own limit (only when you approved it).
+  const def = p?.newCompanyMax ?? null;
+  if (def !== null && def > 0) return { hasLimit: true, newMoneyMax: cap(def), monitorMax: cap(def), source: "default" };
+  return { hasLimit: false, newMoneyMax: 0, monitorMax: ceiling ?? 0.1, source: "none" };
 }
 
 /** The line an existing holding is measured against (see companyLimit). */

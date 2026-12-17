@@ -28,6 +28,7 @@ const SUBJECT: Record<string, string> = {
   benchmark_return: "Index return to beat",
   risk_margin_factor: "Extra return for a riskier stock",
   generic: "Any company without its own limit",
+  new_company_default: "New company default (no limit of its own)",
 };
 const subjectName = (s: { scope: string; subject: string }) => SUBJECT[s.subject] ?? s.subject;
 
@@ -174,7 +175,7 @@ export default async function PolicyPage({ searchParams }: { searchParams: Promi
           {[...controlling("portfolio"), ...controlling("company"), ...controlling("generic_company")].map((s) => (
             <li key={`${s.scope}|${s.subject}`} className="py-2 flex flex-col gap-0.5">
               <div className="flex items-center justify-between gap-2"><span className="font-medium">{subjectName(s)}</span><Who s={s} /></div>
-              <span className="font-mono text-[13px]">{s.scope === "generic_company" ? `no new money; ${p(s.used!.hard_max)} only as an absolute ceiling` : numbers(s.used!)}</span>
+              <span className="font-mono text-[13px]">{s.scope === "generic_company" ? (s.subject === "new_company_default" ? `up to ${p(s.used!.hard_max)} each, only when its research says buy` : audit.subjects.some((x) => x.subject === "new_company_default" && x.authority === "you") ? `${p(s.used!.hard_max)} absolute ceiling for any one company` : `no new money; ${p(s.used!.hard_max)} only as an absolute ceiling`) : numbers(s.used!)}</span>
               <span className="text-xs text-muted">{src(s.used!)}</span>
             </li>
           ))}
@@ -191,7 +192,7 @@ export default async function PolicyPage({ searchParams }: { searchParams: Promi
       <Card labelledBy="how-h">
         <CardHead id="how-h" title="How a recommendation is made" />
         <ol className="list-decimal pl-5 text-sm flex flex-col gap-1.5">
-          <li><span className="font-medium">Portfolio limit.</span> Only a company limit you approved gives room; a company without one gets no new money. Ranges are guidelines and ceilings, never targets: new money never takes a stock above the top of its normal range (or its high-conviction range, when you approved it and its conditions are met), and being below a range is never a reason to buy.</li>
+          <li><span className="font-medium">Portfolio limit.</span> Only a company limit you approved gives room; a company without one gets room only up to your approved new-company default (none until you approve one). Ranges are guidelines and ceilings, never targets: new money never takes a stock above the top of its normal range (or its high-conviction range, when you approved it and its conditions are met), and being below a range is never a reason to buy.</li>
           <li><span className="font-medium">Valuation against the alternatives.</span> The research&apos;s own price zone must allow adding. Its scenarios at today&apos;s price are compared with VOO&apos;s published forecasts (each shown separately, never averaged), a Treasury for the same horizon, the odds of a loss, the spread of outcomes and concentration. A 2-4 year stock case and a 10-15 year forecast are not like for like, so that comparison is shown as context, not a pass/fail. No fixed hurdle or premium.</li>
           <li><span className="font-medium">Research is current.</span> Refresh is triggered by events: new results, a financing or share issuance, another material filing, or the price moving into a different action zone of the research. Age alone only prompts a filings check.</li>
         </ol>

@@ -44,7 +44,7 @@ export function reviewPosition(ws: Workspace, symbol: string, filings?: FilingsR
   }) : null;
   const favourable = cmp?.judgment === "favourable";
   const stance = v ? researchStance(v.parsed, h.price) : null;
-  const approvedLimit = lim?.authority === "you";
+  const approvedLimit = lim?.authority === "you" || (!lim?.hardMax && ws.policy?.newCompanyMax != null);
   const er = st?.status === "refresh" ? null : cmp?.expected ?? null;
   const zone = v ? zoneFor(v.parsed.zones, h.price) : null;
 
