@@ -309,7 +309,8 @@ export async function runTool(name: string, input: Record<string, unknown>, ws: 
         imported_not_confirmed: a.imported.map((s) => s.subject),
         alternatives: ALTERNATIVES.map((x) => ({ symbol: x.symbol, forecasts: x.forecasts.map((f) => ({ firm: f.firm, asset: f.asset, low: f.low, high: f.high, kind: f.kind, horizon_years: f.horizonYears, as_of: f.asOf, method: f.method })) })),
         retired: a.retired.map((r) => ({ subject: r.subject, why: RETIRED_WHY[r.subject] ?? null })),
-        note: "authority 'you' = approved by the investor in the app; 'imported' = marked approved in the old archive only. Companies without their own limit get no new money.",
+        note: "authority 'you' = approved by the investor in the app; 'imported' = marked approved in the old archive only. Companies without their own limit get room only up to new_company_max (the investor's approved default; null = no new money), and only when their research says buy.",
+        new_company_max: ws.policy?.newCompanyMax ?? null,
       };
     }
     case "get_alerts":

@@ -254,6 +254,24 @@ describe("new capital: event-driven refresh and independent verdicts", () => {
     expect(aaa.headroomDollars).toBe(0);
     expect(aaa.verdicts!.limit.detail).toMatch(/does not inherit the generic 18% maximum/);
   });
+  it("with your approved new-company default, a researched company without its own limit gets room up to it (2026-12-17)", () => {
+    const base = [...approvedRules.filter((x) => x.subject !== "AAA"), row({ scope: "generic_company", subject: "generic", hard_max: 0.18 })];
+    // Proposed only: changes nothing.
+    const proposed = policyFromRules([...base, row({ scope: "generic_company", subject: "new_company_default", hard_max: 0.05, approval: "proposed" })]);
+    expect(proposed.newCompanyMax).toBeNull();
+    const pp = buildPortfolio([withBasis, savings], new Map(), proposed, {}, ledger, now);
+    expect(newCapital({ amount: 400, portfolio: pp, research: [research("$26")], policy: proposed, now, filings: quiet }).options.find((o) => o.symbol === "AAA")!.headroomDollars).toBe(0);
+    // Approved: room up to 5%, and the 18% stays the absolute ceiling.
+    const approved = policyFromRules([...base, row({ scope: "generic_company", subject: "new_company_default", hard_max: 0.05 })]);
+    expect(approved.newCompanyMax).toBe(0.05);
+    expect(approved.portfolioCeiling).toBe(0.18);
+    const p2 = buildPortfolio([withBasis, savings], new Map(), approved, {}, ledger, now);
+    const aaa = newCapital({ amount: 400, portfolio: p2, research: [research("$26")], policy: approved, now, filings: quiet }).options.find((o) => o.symbol === "AAA")!;
+    expect(aaa.label).not.toBe("No limit set");
+    expect(aaa.label).not.toBe("Limit not approved");
+    expect(aaa.maxWeight).toBeCloseTo(0.05, 6);
+    expect(aaa.verdicts!.limit.detail).not.toMatch(/does not inherit/);
+  });
   it("gives no new money under a limit you have not approved: a missing approval is not just a warning", () => {
     const importedOnly = policyFromRules(approvedRules.map((x) => (x.scope === "assumption" ? x : { ...x, approved_at: null })));
     const p3 = buildPortfolio([withBasis, savings], new Map(), importedOnly, {}, ledger, now);

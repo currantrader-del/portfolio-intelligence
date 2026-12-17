@@ -298,14 +298,15 @@ export function newCapital(args: {
     const current = (e?.total ?? 0) * portfolio.total;
     const headroom = cl.hasLimit ? Math.max(0, Math.round((ceiling * postTotal - current) * 100) / 100) : 0;
     const rangeName = highConviction ? "high-conviction range" : "normal range";
-    const approvedByYou = lim?.authority === "you";
+    // A company on your approved default for new companies has a limit you approved, just not one of its own.
+    const approvedByYou = lim?.authority === "you" || cl.source === "default";
     let limit: Verdict;
     if (!cl.hasLimit) {
       limit = { ok: false, detail: `No limit of its own. It does not inherit the generic ${policy?.portfolioCeiling ? `${pct(policy.portfolioCeiling, 0)} ` : ""}maximum, so it gets no new money until research sets a limit and you approve it` };
       toVerify.push(`${symbol}: approve a company limit from its research`);
     } else if (headroom <= 0) limit = { ok: false, detail: ceiling < cl.newMoneyMax ? `At the top of its ${rangeName} (${pct(ceiling)})` : `At or above its ${pct(cl.newMoneyMax)} maximum, including ETF look-through` };
     else if (!approvedByYou) limit = { ok: false, detail: `Room of $${Math.floor(headroom).toLocaleString()} under ${lim?.status === "conflict" ? "a disputed" : "an imported"} limit you have not approved. No new money until you approve a limit` };
-    else limit = { ok: true, detail: `Room of $${Math.floor(headroom).toLocaleString()} to the top of its ${rangeName} (${pct(ceiling)})` };
+    else limit = { ok: true, detail: cl.source === "default" ? `Room of $${Math.floor(headroom).toLocaleString()} under your ${pct(ceiling)} default for a company without its own limit` : `Room of $${Math.floor(headroom).toLocaleString()} to the top of its ${rangeName} (${pct(ceiling)})` };
     if (highConviction) notes.push(`High-conviction range applies: you approved up to ${pct(hcHigh!)}, it has no unmet condition, and research and model both support adding`);
     else if (hcExists) notes.push(`High-conviction range (to ${pct(hcHigh!)}) not available: ${hcBlocker}`);
     if (lim?.status === "conflict") {
@@ -355,7 +356,7 @@ export function newCapital(args: {
 
     return {
       kind: held ? "stock" : "new_stock", symbol, label, price, priceSource: h?.priceSource ?? (q ? "quote" : null), expectedReturn: er, assessment, highConviction,
-      headroomDollars: headroom, weightNow: e?.total ?? 0, maxWeight: cl.hasLimit ? ceiling : null, limitStatus: lim?.authority === "you" ? "approved" : lim?.authority === "imported" ? "imported" : lim?.status ?? "none",
+      headroomDollars: headroom, weightNow: e?.total ?? 0, maxWeight: cl.hasLimit ? ceiling : null, limitStatus: lim?.authority === "you" || cl.source === "default" ? "approved" : lim?.authority === "imported" ? "imported" : lim?.status ?? "none",
       eligible: label === "Candidate", notes, researchAction: v?.parsed.action ?? null, zoneAction, refreshFirst, verdicts: { limit, valuation, research: fresh }, stance, agreement, reassessment, toVerify,
     };
   };

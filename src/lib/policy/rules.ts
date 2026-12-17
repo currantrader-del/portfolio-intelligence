@@ -11,11 +11,15 @@
  *    as a temporary safety limit, labelled as such, until you decide;
  *  - superseded and rejected rules are kept for history and never used.
  *
- * Companies without their own limit never inherit the generic maximum: they get no new money until
- * research sets a limit and you approve it. The generic maximum is kept only as an absolute ceiling.
+ * Companies without their own limit never inherit the generic maximum. They get room for new money only
+ * up to your approved default for new companies (generic_company / NEW_COMPANY_SUBJECT, e.g. 5%), and only
+ * when their research says buy; without that rule they get none. The generic maximum is only a ceiling.
  */
 import type { Bucket } from "@/lib/portfolio/classify";
 import type { BucketLimit, CompanyLimit, LimitStatus, Policy } from "./limits";
+
+/** The policy subject for your default maximum for a company without its own limit. */
+export const NEW_COMPANY_SUBJECT = "new_company_default";
 
 export type PolicyRuleRow = {
   id: string;
@@ -220,12 +224,15 @@ export function policyFromRules(rows: PolicyRuleRow[], version = "Versioned poli
       source: `${u.source_label}${u.source_date ? ` (${u.source_date})` : ""}`,
     };
   }
-  const generic = audit.subjects.find((s) => s.scope === "generic_company")?.used ?? null;
+  const generic = audit.subjects.find((s) => s.scope === "generic_company" && s.subject !== NEW_COMPANY_SUBJECT)?.used ?? null;
+  const fresh = audit.subjects.find((s) => s.scope === "generic_company" && s.subject === NEW_COMPANY_SUBJECT);
+  const newCompanyMax = fresh?.authority === "you" ? n(fresh.used?.hard_max ?? null) : null;
   return {
     version,
     buckets,
     companies,
     portfolioCeiling: n(generic?.hard_max),
+    newCompanyMax,
     protectedSavingsFloor: audit.protectedReserve.value,
     audit,
   };

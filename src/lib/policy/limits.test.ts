@@ -28,3 +28,14 @@ describe("policy parsing", () => {
     expect(p.protectedSavingsFloor).toBe(10000);
   });
 });
+
+describe("new company default (2026-12-17)", () => {
+  it("gives a company without its own limit room only up to your approved default, capped by the ceiling", async () => {
+    const { companyLimit } = await import("./limits");
+    const base = { version: "t", buckets: [], companies: { OWN: { symbol: "OWN", role: null, normal: null, highConviction: null, hardMax: 0.1, action: null, researchStatus: null } }, portfolioCeiling: 0.18, protectedSavingsFloor: 0 };
+    expect(companyLimit(base, "NEW")).toMatchObject({ hasLimit: false, newMoneyMax: 0, source: "none" });
+    expect(companyLimit({ ...base, newCompanyMax: 0.05 }, "NEW")).toMatchObject({ hasLimit: true, newMoneyMax: 0.05, monitorMax: 0.05, source: "default" });
+    expect(companyLimit({ ...base, newCompanyMax: 0.05 }, "OWN")).toMatchObject({ newMoneyMax: 0.1, source: "own" }); // its own limit wins
+    expect(companyLimit({ ...base, newCompanyMax: 0.25 }, "NEW").newMoneyMax).toBe(0.18);
+  });
+});

@@ -97,11 +97,11 @@ describe("companies without their own limit", () => {
   it("never inherit the generic maximum for new money", () => {
     const p = policyFromRules([row({ scope: "generic_company", subject: "generic", hard_max: 0.18, approved_at: null })]);
     expect(p.portfolioCeiling).toBe(0.18);
-    expect(companyLimit(p, "ZZZ")).toEqual({ hasLimit: false, newMoneyMax: 0, monitorMax: 0.18 });
+    expect(companyLimit(p, "ZZZ")).toEqual({ hasLimit: false, newMoneyMax: 0, monitorMax: 0.18, source: "none" });
   });
   it("cap a company's own limit at the absolute ceiling", () => {
     const p = policyFromRules([row({ scope: "generic_company", subject: "generic", hard_max: 0.18 }), row({ hard_max: 0.25, approved_at: "2026-11-08" })]);
-    expect(companyLimit(p, "AAA")).toEqual({ hasLimit: true, newMoneyMax: 0.18, monitorMax: 0.18 });
+    expect(companyLimit(p, "AAA")).toEqual({ hasLimit: true, newMoneyMax: 0.18, monitorMax: 0.18, source: "own" });
   });
 });
 
